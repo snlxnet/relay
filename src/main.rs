@@ -1,8 +1,20 @@
+use std::{
+    sync::mpsc::{self, channel},
+    thread::spawn,
+};
+
 use parity_ws as ws;
-use ws::{Handler, Response, Sender};
+use ws::{Handler, Response};
 
 struct Server {
-    out: Sender,
+    out: ws::Sender,
+    tx: mpsc::Sender<ws::Sender>,
+}
+
+enum Event {
+    Connect(ws::Sender),
+    Disconnect(usize),
+    Message(String),
 }
 
 impl Handler for Server {
@@ -16,6 +28,7 @@ impl Handler for Server {
 
             Ok(res)
         } else {
+            self.tx.send(self.out.clone()).expect("Thread error");
             Response::from_request(req)
         }
     }
@@ -28,6 +41,18 @@ impl Handler for Server {
 
 fn main() {
     println!("Starting...");
+    let (tx, rx) = channel();
 
-    ws::listen("0.0.0.0:4000", |out| Server { out }).expect("Listener on port 4000 failed")
+    spawn(move || {
+        ws::listen("0.0.0.0:4000", |out| Server {
+            out,
+            tx: tx.clone(),
+        })
+        .expect("Listener on port 4000 failed")
+    });
+
+    loop {
+        let client = rx.recv().unwrap();
+        client.send(String::from("Hi"));
+    }
 }
