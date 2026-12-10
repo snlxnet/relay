@@ -32,8 +32,8 @@ enum Event {
     },
 }
 
+#[derive(Debug)]
 struct Doc {
-    id: String,
     clients: HashMap<u32, ws::Sender>,
     body: String,
 }
@@ -104,10 +104,34 @@ fn main() {
             .expect("Listener on port 4000 failed")
     });
 
-    // let docs = Vec::new();
+    let mut docs: HashMap<String, Doc> = HashMap::new();
 
     loop {
         let event = rx.recv().unwrap();
-        dbg!(event);
+
+        match event {
+            Event::Connect {
+                client,
+                client_id,
+                doc_id,
+            } => match docs.get_mut(&doc_id) {
+                Some(doc) => {
+                    doc.clients.insert(client_id, client);
+                }
+                None => {
+                    docs.insert(
+                        doc_id,
+                        Doc {
+                            clients: HashMap::from([(client_id, client)]),
+                            body: String::new(),
+                        },
+                    );
+                }
+            },
+            _ => (),
+        }
+
+        print!("\x1B[2J"); // clear
+        dbg!(&docs);
     }
 }
