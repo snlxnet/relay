@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     sync::mpsc::{self, channel},
     thread::spawn,
 };
@@ -8,18 +9,52 @@ use ws::{Handler, Response};
 
 struct Server {
     out: ws::Sender,
-    tx: mpsc::Sender<ws::Sender>,
+    tx: mpsc::Sender<Event>,
+    client_id: u32,
+    doc_id: String,
 }
 
+#[derive(Debug)]
 enum Event {
-    Connect(ws::Sender),
-    Disconnect(usize),
-    Message(String),
+    Connect {
+        client: ws::Sender,
+        client_id: u32,
+        doc_id: String,
+    },
+    Disconnect {
+        client_id: u32,
+        doc_id: String,
+    },
+    Message {
+        client_id: u32,
+        doc_id: String,
+        body: String,
+    },
+}
+
+struct Doc {
+    id: String,
+    clients: HashMap<u32, ws::Sender>,
+    body: String,
+}
+
+impl Server {
+    pub fn new(out: ws::Sender, tx: mpsc::Sender<Event>) -> Self {
+        Server {
+            client_id: out.connection_id(),
+            doc_id: String::new(),
+            out,
+            tx,
+        }
+    }
 }
 
 impl Handler for Server {
     fn on_request(&mut self, req: &parity_ws::Request) -> parity_ws::Result<parity_ws::Response> {
-        if req.resource() == "/" {
+        let path = req.resource();
+        self.doc_id = path.to_lowercase();
+
+        if path == "/" {
             let mut res = Response::new(301, "Moved Permanently", Vec::new());
             res.headers_mut().push((
                 String::from("location"),
@@ -28,14 +63,35 @@ impl Handler for Server {
 
             Ok(res)
         } else {
-            self.tx.send(self.out.clone()).expect("Thread error");
+            self.tx
+                .send(Event::Connect {
+                    client: self.out.clone(),
+                    client_id: self.client_id,
+                    doc_id: self.doc_id.clone(),
+                })
+                .expect("Thread error");
             Response::from_request(req)
         }
     }
 
     fn on_message(&mut self, msg: parity_ws::Message) -> parity_ws::Result<()> {
-        dbg!(msg);
+        self.tx
+            .send(Event::Message {
+                client_id: self.client_id,
+                doc_id: self.doc_id.clone(),
+                body: msg.to_string(),
+            })
+            .expect("Thread error");
         Ok(())
+    }
+
+    fn on_close(&mut self, _code: parity_ws::CloseCode, _reason: &str) {
+        self.tx
+            .send(Event::Disconnect {
+                client_id: self.client_id,
+                doc_id: self.doc_id.clone(),
+            })
+            .expect("Thread error");
     }
 }
 
@@ -44,15 +100,14 @@ fn main() {
     let (tx, rx) = channel();
 
     spawn(move || {
-        ws::listen("0.0.0.0:4000", |out| Server {
-            out,
-            tx: tx.clone(),
-        })
-        .expect("Listener on port 4000 failed")
+        ws::listen("0.0.0.0:4000", |out| Server::new(out, tx.clone()))
+            .expect("Listener on port 4000 failed")
     });
 
+    // let docs = Vec::new();
+
     loop {
-        let client = rx.recv().unwrap();
-        client.send(String::from("Hi"));
+        let event = rx.recv().unwrap();
+        dbg!(event);
     }
 }
