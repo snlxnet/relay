@@ -22,10 +22,7 @@
             rustc
             rustfmt
             rustPackages.clippy
-            rust-analyzer
-            bacon
           ];
-          RUST_SRC_PATH = rustPlatform.rustLibSrc;
         };
         packages.default = pkg;
       }
