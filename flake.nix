@@ -21,11 +21,9 @@
             cargo
             rustc
             rustfmt
-            pre-commit
             rustPackages.clippy
             rust-analyzer
             bacon
-            caddy
           ];
           RUST_SRC_PATH = rustPlatform.rustLibSrc;
         };
