@@ -19,9 +19,7 @@
             rustPackages.clippy
             rust-analyzer
             bacon
-            lld
-            wasm-pack
-            nodejs_24
+            caddy
           ];
           RUST_SRC_PATH = rustPlatform.rustLibSrc;
         };
