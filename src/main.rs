@@ -139,7 +139,22 @@ fn main() {
                     docs.remove(&doc_id);
                 }
             }
-            _ => (),
+            Event::Message {
+                client_id,
+                doc_id,
+                body,
+            } => {
+                let Some(doc) = docs.get_mut(&doc_id) else {
+                    return;
+                };
+
+                doc.clients
+                    .iter()
+                    .filter(|&(id, _sender)| *id != client_id)
+                    .for_each(|(_id, sender)| {
+                        let _ = sender.send(body.clone());
+                    });
+            }
         }
 
         let _ = clearscreen::clear();
