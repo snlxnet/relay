@@ -1,7 +1,7 @@
 fn main() {
     println!("Starting...");
 
-    ws::listen("0.0.0.0:4000", |out| {
+    parity_ws::listen("0.0.0.0:4000", |out| {
         let _ = out.send("Hello!");
 
         move |msg| {
