@@ -116,6 +116,7 @@ fn main() {
                 doc_id,
             } => match docs.get_mut(&doc_id) {
                 Some(doc) => {
+                    let _ = client.send(doc.body.clone());
                     doc.clients.insert(client_id, client);
                 }
                 None => {
@@ -147,6 +148,8 @@ fn main() {
                 let Some(doc) = docs.get_mut(&doc_id) else {
                     return;
                 };
+
+                doc.body = body.clone();
 
                 doc.clients
                     .iter()
