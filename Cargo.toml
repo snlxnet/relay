@@ -5,4 +5,5 @@ edition = "2024"
 
 [dependencies]
 clearscreen = "5.0.1"
+colored = "3.1.1"
 parity-ws = "0.11.1"

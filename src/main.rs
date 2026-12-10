@@ -4,8 +4,9 @@ use std::{
     thread::spawn,
 };
 
+use colored::Colorize;
 use parity_ws as ws;
-use ws::{Handler, Response};
+use ws::{Builder, Handler, Response, Settings};
 
 struct Server {
     out: ws::Sender,
@@ -100,13 +101,29 @@ fn main() {
     let (tx, rx) = channel();
 
     spawn(move || {
-        ws::listen("0.0.0.0:4000", |out| Server::new(out, tx.clone()))
+        let mut settings = Settings::default();
+        settings.max_connections = 100_000;
+
+        Builder::new()
+            .with_settings(settings)
+            .build(move |out: ws::Sender| Server::new(out, tx.clone()))
+            .expect("WS builder failed")
+            .listen("0.0.0.0:4000")
             .expect("Listener on port 4000 failed")
     });
 
     let mut docs: HashMap<String, Doc> = HashMap::new();
+    let mut conns = 0;
 
     loop {
+        let _ = clearscreen::clear();
+        println!(
+            "relay.snlx.net\n\nSTATE: {}\nDOCS:  {}\nCONNS: {}",
+            "ONLINE".green(),
+            docs.len().to_string().blue(),
+            conns
+        );
+
         let event = rx.recv().unwrap();
 
         match event {
@@ -117,10 +134,12 @@ fn main() {
             } => match docs.get_mut(&doc_id) {
                 Some(doc) => {
                     let _ = client.send(doc.body.clone());
+                    conns += 1;
                     doc.clients.insert(client_id, client);
                 }
                 None => {
                     let _ = client.send(String::new());
+                    conns += 1;
                     docs.insert(
                         doc_id,
                         Doc {
@@ -134,6 +153,7 @@ fn main() {
                 let Some(doc) = docs.get_mut(&doc_id) else {
                     return;
                 };
+                conns -= 1;
 
                 doc.clients.remove(&client_id);
 
@@ -160,8 +180,5 @@ fn main() {
                     });
             }
         }
-
-        let _ = clearscreen::clear();
-        dbg!(&docs);
     }
 }
