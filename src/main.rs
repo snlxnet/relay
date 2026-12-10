@@ -128,10 +128,21 @@ fn main() {
                     );
                 }
             },
+            Event::Disconnect { client_id, doc_id } => {
+                let Some(doc) = docs.get_mut(&doc_id) else {
+                    return;
+                };
+
+                doc.clients.remove(&client_id);
+
+                if doc.clients.is_empty() {
+                    docs.remove(&doc_id);
+                }
+            }
             _ => (),
         }
 
-        print!("\x1B[2J"); // clear
+        let _ = clearscreen::clear();
         dbg!(&docs);
     }
 }
