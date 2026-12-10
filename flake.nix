@@ -22,6 +22,8 @@
             rustc
             rustfmt
             rustPackages.clippy
+            rust-analyzer
+            bacon
           ];
         };
         packages.default = pkg;

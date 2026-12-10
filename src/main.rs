@@ -113,7 +113,6 @@ fn main() {
     });
 
     let mut docs: HashMap<String, Doc> = HashMap::new();
-    let mut conns = 0;
 
     loop {
         let _ = clearscreen::clear();
@@ -121,7 +120,9 @@ fn main() {
             "relay.snlx.net\n\nSTATE: {}\nDOCS:  {}\nCONNS: {}",
             "ONLINE".green(),
             docs.len().to_string().blue(),
-            conns
+            docs.iter()
+                .map(|(_id, doc)| doc.clients.len())
+                .sum::<usize>()
         );
 
         let event = rx.recv().unwrap();
@@ -134,12 +135,10 @@ fn main() {
             } => match docs.get_mut(&doc_id) {
                 Some(doc) => {
                     let _ = client.send(doc.body.clone());
-                    conns += 1;
                     doc.clients.insert(client_id, client);
                 }
                 None => {
                     let _ = client.send(String::new());
-                    conns += 1;
                     docs.insert(
                         doc_id,
                         Doc {
@@ -153,7 +152,6 @@ fn main() {
                 let Some(doc) = docs.get_mut(&doc_id) else {
                     return;
                 };
-                conns -= 1;
 
                 doc.clients.remove(&client_id);
 
