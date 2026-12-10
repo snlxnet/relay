@@ -1,4 +1,6 @@
-![Name](card.svg)
+# NOT DEPLOYED YET!
+
+![Relay](card.svg)
 
 This is an snlx.net internal project, meaning it was made to be used
 in another one. This one is for
