@@ -120,6 +120,7 @@ fn main() {
                     doc.clients.insert(client_id, client);
                 }
                 None => {
+                    let _ = client.send(String::new());
                     docs.insert(
                         doc_id,
                         Doc {
