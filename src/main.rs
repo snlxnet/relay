@@ -55,23 +55,26 @@ impl Handler for Server {
         let path = req.resource();
         self.doc_id = path.to_lowercase();
 
-        if path == "/" {
-            let mut res = Response::new(301, "Moved Permanently", Vec::new());
-            res.headers_mut().push((
-                String::from("location"),
-                Vec::from("https://github.com/snlxnet/relay"),
-            ));
+        match Response::from_request(req) {
+            Ok(res) => {
+                self.tx
+                    .send(Event::Connect {
+                        client: self.out.clone(),
+                        client_id: self.client_id,
+                        doc_id: self.doc_id.clone(),
+                    })
+                    .expect("Thread error");
+                Ok(res)
+            }
+            Err(_) => {
+                let mut res = Response::new(301, "Moved Permanently", Vec::new());
+                res.headers_mut().push((
+                    String::from("location"),
+                    Vec::from("https://github.com/snlxnet/relay"),
+                ));
 
-            Ok(res)
-        } else {
-            self.tx
-                .send(Event::Connect {
-                    client: self.out.clone(),
-                    client_id: self.client_id,
-                    doc_id: self.doc_id.clone(),
-                })
-                .expect("Thread error");
-            Response::from_request(req)
+                Ok(res)
+            }
         }
     }
 
