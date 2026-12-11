@@ -4,7 +4,7 @@
 
 This is an snlx.net internal project, meaning it was made to be used
 in another one. This one is for
-[Puny Pi](https://github.com/snlxnet/PunyPi)
+[Punny Pi](https://github.com/snlxnet/PunnyPi)
 and acts as well,
 its relay server for sending the project to a phone.
 
