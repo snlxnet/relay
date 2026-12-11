@@ -1,5 +1,3 @@
-# NOT DEPLOYED YET!
-
 ![Relay](card.svg)
 
 This is an snlx.net internal project, meaning it was made to be used
@@ -13,9 +11,9 @@ peerjs or tailcat
 but
 peerjs is flaky on mobile networks without TURN and tailcat wasm works relatively slow.
 
-With this, you open a WebSocket connection on
-`relay.snlx.net/doc`, send a message to replace the body of that doc.
-Docs are stored in memory.
-When you send a new body, the server relays that to all other active connections.
-The doc lives in memory until all connections to it are closed.
+With this, you include `<script src="https://snlx.net/relay.js"></script>`,
+then create a `const link = new Relay("doc-name")`,
+then send a message to replace the body of that doc
+and it is relayed to all other active connections.
+The doc lives in memory until all connections are closed.
 
